@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpeakUp 11 – Luyện nói, phát âm theo lộ trình cá nhân</title>
+<style>
+:root{--b:#2457d6;--bg:#f3f6fc;--ok:#0f8a4b;--no:#c62f2f;--mid:#b86e00}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "Segoe UI",Arial,sans-serif;background:var(--bg);color:#1c2333}
+header{background:linear-gradient(120deg,#1d3fa8,#2f7be8);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:22px} header p{margin:2px 0 0;opacity:.9;font-size:14px}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;border:1px solid #c9d3ea;background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--b);color:#fff;border-color:var(--b)}
+button.on{background:#dbe6ff;border-color:var(--b);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px #1d3fa814}
+input,select,textarea{font:inherit;padding:8px;border:1px solid #c9d3ea;border-radius:8px;max-width:100%}
+textarea{width:100%;min-height:110px}
+.say{font-size:24px;margin:10px 0;line-height:1.7}
+.say span.ok{color:var(--ok)} .say span.no{color:var(--no);text-decoration:underline wavy}
+.say span.f{font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{background:#e6ebf6;border-radius:8px;height:14px;flex:1;min-width:120px;overflow:hidden}
+.bar i{display:block;height:100%}
+.tip{background:#fff7e6;border-left:4px solid #f0a31f;padding:8px 12px;border-radius:6px}
+.small{font-size:13px;color:#5b657d}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border:1px solid #d5ddef;padding:6px;text-align:center}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><h1>🎤 SpeakUp 11</h1><p>Luyện nói và phát âm theo lộ trình riêng của từng em · Tiếng Anh 11</p></header>
+<main>
+<nav id="nav"></nav>
+<div id="view"></div>
+<p class="small">Máy chấm bằng cách so chữ máy nghe được với câu mẫu, <b>không phải chấm từng âm vị</b>; kết quả dùng để luyện tập, điểm đánh giá do giáo viên quyết định. Khi bấm ghi âm bằng Chrome, tiếng nói được gửi tới dịch vụ nhận dạng của trình duyệt (cần mạng). Không nói họ tên, số điện thoại, địa chỉ khi luyện. Bản ghi âm không được lưu lại.</p>
+</main>
+<script>
+"use strict";
+/* ===== DỮ LIỆU – giáo viên được sửa thoải mái ===== */
+const SKILLS={
+ final:{n:"Âm cuối (-s, -ed, -t, -d, -k…)",tip:"Đừng nuốt âm cuối. Đọc chậm, bật nhẹ âm cuối rồi mới sang từ sau. -ed đọc /t/, /d/ hoặc /ɪd/."},
+ th:{n:"Âm /θ/ và /ð/ (th)",tip:"Đặt đầu lưỡi chạm nhẹ giữa hai hàm răng rồi thổi hơi. think /θ/ không phải «tin», «sink»."},
+ sh:{n:"Âm /s/ – /ʃ/ – /tʃ/",tip:"/s/ cười nhẹ, lưỡi gần răng trên; /ʃ/ chu môi như «suỵt»; /tʃ/ bật ra như «ch» có hơi."},
+ vowel:{n:"Nguyên âm ngắn – dài",tip:"ship /ɪ/ ngắn, thả lỏng; sheep /iː/ dài, kéo miệng như cười. full – fool, live – leave."},
+ stress:{n:"Trọng âm từ",tip:"Âm tiết mang trọng âm đọc to, dài, cao hơn. Nghe mẫu rồi gõ nhịp tay theo.",self:true},
+ link:{n:"Nối âm và độ trôi chảy",tip:"Phụ âm cuối nối sang nguyên âm đầu: take‿it‿easy. Nói theo cụm ý, không dừng sau từng từ.",self:true}
+};
+// [câu, các từ trọng tâm]  – mức 1 (dễ), 2, 3
+const BANK={
+ final:[
+  [["I like green salad.","like salad"],["He works in a bank.","works bank"],["She cooked lunch.","cooked"]],
+  [["My sister walks to school and reads books.","walks reads books"],["We watched a film and talked about it.","watched talked"],["He eats five kinds of fruit.","eats kinds fruit"]],
+  [["She has lived in this town since she finished school.","lived finished"],["The students helped plant trees and picked up plastic bags.","helped picked bags"],["My parents expect me to get good marks in tests.","parents expect marks tests"]]],
+ th:[
+  [["I think this is good.","think this"],["Thank you, mother.","thank mother"],["Three thin books.","three thin"]],
+  [["My father thinks healthy food is important.","father thinks healthy"],["They are thirty three this month.","thirty three month"],["Both of them like the weather there.","both them weather there"]],
+  [["I would rather think things through than argue with them.","rather think things through them"],["The youth of the south breathe healthier air than others.","youth south breathe healthier others"],["Although they are together, their thoughts are different.","although together their thoughts"]]],
+ sh:[
+  [["She sells fish.","she sells fish"],["Watch the show.","watch show"],["See you at church.","see church"]],
+  [["She should wash the dishes.","she should wash dishes"],["We choose fresh vegetables at the shop.","choose fresh shop"],["The children share their sandwiches.","children share sandwiches"]],
+  [["Our teacher wishes to discuss social issues with each student.","teacher wishes discuss social issues each"],["Special machines will reduce pollution in such cities.","special machines pollution such cities"],["Young people should cherish traditional Vietnamese dishes.","should cherish traditional Vietnamese dishes"]]],
+ vowel:[
+  [["It is a big ship.","big ship"],["The sheep can sleep.","sheep sleep"],["I live here.","live"]],
+  [["Please leave the seat for him.","leave seat him"],["The pool is full of people.","pool full people"],["He hit the heat button.","hit heat"]],
+  [["These cheap shoes will fit your feet.","these cheap shoes fit feet"],["We need to keep our beaches clean and green.","need keep beaches clean green"],["Did you read about the rich region near the river?","read rich region river"]]],
+ stress:[
+  [["My hobby is music.","hobby music"],["I want to relax.","relax"],["This is a modern city.","modern city"]],
+  [["Education is important for our community.","education important community"],["We should protect the environment.","protect environment"],["Technology makes communication easier.","technology communication"]],
+  [["Economic development must preserve our cultural heritage.","economic development preserve cultural heritage"],["Independent teenagers take responsibility for their decisions.","independent responsibility decisions"],["The organisation promotes biodiversity conservation.","organisation biodiversity conservation"]]],
+ link:[
+  [["Take it easy.","take it easy"],["Come and join us.","come and join us"],["Put it on.","put it on"]],
+  [["Can I have a cup of orange juice?","can have cup of orange"],["Get up early and do a bit of exercise.","get up bit of exercise"],["Turn off all the lights when you go out.","turn off all go out"]],
+  [["If I were in your shoes, I would talk it over with an adult.","were in talk it over an adult"],["We can cut down on energy use in a number of ways.","cut down on energy use in a"],["As far as I am concerned, it is an excellent idea.","far as am it is an excellent idea"]]]
+};
+// Hai đề song song: A = đầu vào, B = đầu ra. [kỹ năng, câu, từ trọng tâm]
+const TEST={
+ A:[["final","He likes fast food and soft drinks.","likes fast soft drinks"],["final","She stopped and asked for help.","stopped asked help"],["th","I think the three of them are healthy.","think the three them healthy"],["th","My mother is thankful for this month.","mother thankful this month"],["sh","She washed the child's shirt.","she washed child's shirt"],["sh","Which shop sells cheap chairs?","which shop sells cheap chairs"],["vowel","Six sheep sit on the green hill.","six sheep sit green hill"],["vowel","Please fill the bin and feel clean.","please fill bin feel clean"],["stress","Pollution affects our environment.","pollution affects environment"],["stress","Young people enjoy modern technology.","people enjoy modern technology"],["link","Can you pick it up for us?","pick it up for us"],["link","I want a cup of tea and an egg.","cup of and an egg"]],
+ B:[["final","She wants cold milk and baked bread.","wants cold milk baked bread"],["final","They looked at old maps and pictures.","looked old maps pictures"],["th","Thirty things on the path are theirs.","thirty things the path theirs"],["th","Their brother thought about health.","their brother thought health"],["sh","He should choose a short speech.","should choose short speech"],["sh","The chef shares fish and chips.","chef shares fish chips"],["vowel","Tim's team will leave the city.","Tim's team will leave city"],["vowel","These bins still need a seal.","these bins still need seal"],["stress","Education develops our community.","education develops community"],["stress","We celebrate traditional festivals.","celebrate traditional festivals"],["link","Let us look into it again.","look into it again"],["link","Fill in an application online.","fill in an application"]]
+};
+// Nhiệm vụ nói theo 10 Unit (đề do giáo viên biên soạn theo tên chủ điểm; đối chiếu trang Speaking trong SGK)
+const UNITS=[
+ ["A Long and Healthy Life","Describe two habits that help you stay healthy and explain why.","I usually…; It helps me to…; In my opinion…"],
+ ["The Generation Gap","Talk about a disagreement teenagers often have with their parents and how to solve it.","My parents want me to…; We should…; To solve this…"],
+ ["Cities of the Future","What will your city be like in 2050?","In the future…; There will be…; People will be able to…"],
+ ["ASEAN and Viet Nam","Introduce an ASEAN youth activity you would like to join.","I would like to…; By joining…; It is a chance to…"],
+ ["Global Warming","Give three things students can do to reduce global warming.","First…; Second…; Finally…; This can reduce…"],
+ ["Preserving Our Heritage","Introduce a heritage site or tradition and say how to protect it.","It is famous for…; We can preserve it by…"],
+ ["Education Options for School-leavers","What do you plan to do after high school? Why?","I am interested in…; I am planning to…; because…"],
+ ["Becoming Independent","Which life skill do you want to improve to be more independent?","I find it hard to…; I have started…; It makes me…"],
+ ["Social Issues","Talk about a social issue at your school or in your area.","One serious problem is…; It leads to…; We can…"],
+ ["The Ecosystem","How can we protect a local ecosystem?","It is home to…; If we…, we will…"]
+];
+/* ===== MÁY ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const tok=s=>String(s).toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]+/g," ").split(/\s+/).filter(Boolean);
+const NUM={"3":"three","6":"six","33":"thirty three","30":"thirty","5":"five","2":"two","1":"one"};
+const heardTok=s=>tok(s).flatMap(w=>(NUM[w]||w).split(" "));
+function align(target,heard){ // LCS: từ nào trong câu mẫu được nghe đúng
+ const a=tok(target),b=heardTok(heard),d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+ const hit=a.map(()=>false);
+ for(let i=0,j=0;i<a.length&&j<b.length;){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+ return {words:a,hit};
+}
+function score(target,focus,heard){
+ const r=align(target,heard),f=tok(focus);
+ let fh=0,ft=0;r.words.forEach((w,i)=>{if(f.includes(w)){ft++;if(r.hit[i])fh++}});
+ const all=r.hit.filter(Boolean).length/r.words.length;
+ return Math.round(100*(0.6*(ft?fh/ft:all)+0.4*all));
+}
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const overall=m=>m?avg(Object.values(m).filter(v=>v!=null)):null;
+const color=v=>v>=80?"var(--ok)":v>=50?"var(--mid)":"var(--no)";
+
+let store={};
+try{store=JSON.parse(localStorage.getItem("speakup11"))||{}}catch(e){}
+let me=null,page="start",timer=null;
+const save=()=>{try{localStorage.setItem("speakup11",JSON.stringify(store))}catch(e){}};
+const blank=()=>({pre:null,post:null,hist:{},level:{},log:[],talks:[],self:0,ai:0});
+const curSkill=k=>{const h=(me.d.hist[k]||[]).slice(-3);return h.length?avg(h):(me.d.pre?me.d.pre[k]:null)};
+const weakest=()=>Object.keys(SKILLS).sort((a,b)=>(curSkill(a)??0)-(curSkill(b)??0));
+const levelFor=v=>v<50?0:v<80?1:2;
+
+function stopAll(){clearInterval(timer);timer=null;try{rec&&rec.abort()}catch(e){}try{mr&&mr.state==="recording"&&mr.stop()}catch(e){}window.speechSynthesis&&speechSynthesis.cancel()}
+const PAGES=[["start","👤 Em là ai"],["pre","🩺 Đầu vào"],["path","🧭 Lộ trình"],["talk","💬 Nói chủ đề"],["post","🏁 Đầu ra"],["prog","📈 Tiến bộ"],["gv","👩‍🏫 Giáo viên"]];
+function go(p){stopAll();page=p;
+ $("#nav").innerHTML=PAGES.map(([k,n])=>`<button data-p="${k}" class="${k===page?"on":""}" ${!me&&k!=="start"&&k!=="gv"?"disabled":""}>${n}</button>`).join("");
+ $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.p));
+ V[p]();
+}
+/* đọc mẫu, ghi âm, nhận dạng */
+function speak(t,rate){if(!window.speechSynthesis)return alert("Trình duyệt này không đọc mẫu được.");speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";u.rate=rate;speechSynthesis.speak(u)}
+let rec=null,mr=null;
+function listen(onText,onState,long){
+ if(!SR){onState("Trình duyệt không nhận dạng được giọng nói – hãy dùng Chrome, hoặc bấm «Ghi âm tự nghe».");return}
+ try{rec&&rec.abort()}catch(e){}
+ rec=new SR();rec.lang="en-US";rec.interimResults=false;rec.continuous=!!long;rec.maxAlternatives=1;
+ let txt="",failed=false;
+ rec.onresult=e=>{txt=[...e.results].map(r=>r[0].transcript).join(" ")};
+ rec.onerror=e=>{failed=true;onState("Máy chưa nghe được ("+e.error+"). Kiểm tra micro, mạng rồi thử lại.")};
+ const mine=rec;
+ rec.onend=()=>{if(mine!==rec)return;if(txt)onText(txt);else if(!failed)onState("Máy chưa nghe thấy gì, em nói to, rõ hơn nhé.")};
+ rec.start();onState("🔴 Đang nghe… nói xong bấm «Dừng».");
+}
+async function recordToggle(btn,out){
+ if(mr&&mr.state==="recording"){mr.stop();return}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+  mr=new MediaRecorder(s);mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());btn.textContent="⏺ Ghi âm tự nghe";out.innerHTML=`<audio controls src="${URL.createObjectURL(new Blob(chunks,{type:mr.mimeType}))}"></audio>`};
+  mr.start();btn.textContent="⏹ Dừng ghi âm";
+ }catch(e){out.textContent="Không mở được micro. Cho phép micro trong trình duyệt."}
+}
+/* một thẻ luyện câu; done(điểm, do máy hay tự chấm) */
+function card(el,skill,text,focus,done,once){
+ const S=SKILLS[skill],f=tok(focus);
+ const paint=r=>text.split(" ").map((w,i)=>{const t=tok(w)[0];return `<span class="${f.includes(t)?"f ":""}${r?(r.hit[i]?"ok":"no"):""}">${esc(w)}</span>`}).join(" ");
+ el.innerHTML=`<div class="small">${S.n}</div><div class="say" id="s">${paint()}</div>
+ <div class="row"><button id="l">🔊 Nghe mẫu</button><button id="ls">🐢 Nghe chậm</button><button id="m" class="p">🎤 Chấm bằng máy</button><button id="st">Dừng</button><button id="r">⏺ Ghi âm tự nghe</button></div>
+ <div id="au"></div><p id="msg" class="small"></p><div id="res"></div>
+ <div class="tip">${S.tip}</div>
+ <p class="small">Máy không chấm được? Ghi âm, so với mẫu rồi tự đánh giá:
+ <button data-s="40">Chưa giống</button> <button data-s="65">Gần giống</button> <button data-s="90">Giống</button></p>`;
+ const q=s=>el.querySelector(s);
+ q("#l").onclick=()=>speak(text,0.95);q("#ls").onclick=()=>speak(text,0.6);
+ q("#r").onclick=()=>recordToggle(q("#r"),q("#au"));
+ q("#st").onclick=()=>{try{rec&&rec.stop()}catch(e){}};
+ el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>done(+b.dataset.s,"self"));
+ q("#m").onclick=()=>listen(h=>{
+  const r=align(text,h);let v=score(text,focus,h);
+  if(once)q("#m").disabled=true;q("#s").innerHTML=paint(r);q("#msg").textContent="Máy nghe được: "+h;
+  q("#res").innerHTML=`<p><b style="color:${color(v)};font-size:22px">${v}/100</b> — từ gạch đỏ: nghe lại mẫu rồi đọc lại.</p>`+
+   (S.self?`<p>Tự kiểm ${skill==="stress"?"trọng âm":"nối âm, ngắt cụm"} so với mẫu: <button id="y">Đúng</button> <button id="n">Chưa đúng</button></p>`:`<button id="nx" class="p">Nhận kết quả, câu tiếp ▶</button>`);
+  if(S.self){q("#y").onclick=()=>done(Math.round((v+100)/2),"ai");q("#n").onclick=()=>done(Math.round((v+40)/2),"ai")}
+  else q("#nx").onclick=()=>done(v,"ai");
+ },m=>q("#msg").textContent=m);
+}
+/* ===== CÁC TRANG ===== */
+const V={};
+V.start=()=>{
+ $("#view").innerHTML=`<div class="card"><h3>Nhập mã học sinh cô/thầy đã phát</h3>
+ <p class="small">Chỉ dùng mã (HS01, HS02…), không ghi họ tên.</p>
+ <div class="row"><input id="id" placeholder="HS01" maxlength="5" value="${me?me.id:""}"><button class="p" id="ok">Bắt đầu</button></div>
+ <p id="er" style="color:var(--no)"></p>${me?`<p>Đang học: <b>${me.id}</b></p>`:""}
+ <ol><li>Làm <b>Đầu vào</b> (12 câu) để máy tìm chỗ em còn yếu.</li><li>Luyện theo <b>Lộ trình</b> 10 phút, 3 buổi/tuần.</li><li>Mỗi Unit làm 1 bài <b>Nói chủ đề</b>.</li><li>Cuối đợt làm <b>Đầu ra</b>, gửi mã kết quả cho giáo viên.</li></ol></div>`;
+ $("#ok").onclick=()=>{if(!$("#id"))return;const id=$("#id").value.trim().toUpperCase();
+  if(!/^HS\d{2,3}$/.test(id)){$("#er").textContent="Mã có dạng HS01. Đừng nhập tên.";return}
+  me={id,d:store[id]||(store[id]=blank())};save();go(me.d.pre?"path":"pre")};
+};
+function runTest(form,key){
+ const items=TEST[form],got={};let i=0;
+ const step=()=>{
+  if(i>=items.length){const res={};for(const k in SKILLS)res[k]=avg(got[k]||[]);me.d[key]=res;save();go(key==="pre"?"path":"prog");return}
+  const [k,t,f]=items[i];
+  $("#view").innerHTML=`<div class="card"><p>Câu ${i+1}/${items.length} · máy chỉ chấm một lần, em đọc thật tự nhiên</p><div id="c"></div></div>`;
+  card($("#c"),k,t,f,(v,how)=>{(got[k]=got[k]||[]).push(v);me.d[how]++;i++;stopAll();step()},true);
+ };
+ step();
+}
+function testPage(form,key,title,note){
+ $("#view").innerHTML=`<div class="card"><h3>${title}</h3><p>${note}</p>
+ ${me.d[key]?`<p>Em đã làm bài này: <b>${overall(me.d[key])}/100</b>. Kết quả đã khoá để so sánh công bằng.</p>`:`<button class="p" id="go">Làm bài (12 câu)</button>`}</div>`;
+ if(!me.d[key])$("#go").onclick=()=>runTest(form,key);
+}
+V.pre=()=>testPage("A","pre","🩺 Kiểm tra đầu vào","Đọc 12 câu, máy xác định nhóm âm em cần luyện trước. Nghe mẫu chỉ sau khi đã đọc thử một lần.");
+V.post=()=>testPage("B","post","🏁 Kiểm tra đầu ra","Làm sau đợt luyện. Đề khác câu nhưng cùng dạng, cùng số câu với đầu vào.");
+V.path=()=>{
+ if(!me.d.pre){$("#view").innerHTML=`<div class="card">Em làm <b>Đầu vào</b> trước nhé.</div>`;return}
+ const order=weakest();
+ $("#view").innerHTML=`<div class="card"><h3>Lộ trình riêng của ${me.id}</h3><p class="small">Xếp từ yếu nhất. Máy tính theo 3 lần luyện gần nhất và tự đổi mức.</p>
+ ${order.map((k,i)=>{const v=curSkill(k),lv=me.d.level[k]??levelFor(v??0);return `<div class="row" style="margin:6px 0"><span style="width:250px">${i<2?"⭐ ":""}${SKILLS[k].n}</span><div class="bar"><i style="width:${v??0}%;background:${color(v??0)}"></i></div><b>${v??"–"}</b><span class="small">mức ${lv+1}</span><button data-k="${k}">Luyện</button></div>`}).join("")}
+ <button class="p" id="day">▶ Buổi luyện hôm nay (6 câu, 2 nhóm yếu nhất)</button></div>`;
+ $("#view").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>session([b.dataset.k]));
+ $("#day").onclick=()=>session(order.slice(0,2));
+};
+function session(keys){
+ const per=3,queue=keys.flatMap(k=>{const lv=me.d.level[k]??levelFor(curSkill(k)??0);return BANK[k][lv].slice(0,per).map(x=>[k,x])});
+ let i=0;const got=[];
+ const step=()=>{
+  if(i>=queue.length){
+   for(const k of keys){const h=(me.d.hist[k]||[]).slice(-3),lv=me.d.level[k]??levelFor(curSkill(k)??0);
+    if(h.length>=3)me.d.level[k]=avg(h)>=80?Math.min(2,lv+1):avg(h)<50?Math.max(0,lv-1):lv}
+   me.d.log.push({t:new Date().toISOString().slice(0,10),v:avg(got)});save();
+   $("#view").innerHTML=`<div class="card"><h3>🎉 Xong buổi luyện: ${avg(got)}/100</h3><button class="p" id="b">Xem lộ trình mới</button></div>`;
+   $("#b").onclick=()=>go("path");return}
+  const [k,[t,f]]=queue[i];
+  $("#view").innerHTML=`<div class="card"><p>Câu ${i+1}/${queue.length}</p><div id="c"></div></div>`;
+  card($("#c"),k,t,f,(v,how)=>{(me.d.hist[k]=me.d.hist[k]||[]).push(v);me.d[how]++;got.push(v);save();i++;stopAll();step()});
+ };
+ step();
+}
+function aiPrompt(u){
+ const weak=me.d.pre?weakest().slice(0,2).map(k=>SKILLS[k].n).join("; "):"(chưa kiểm tra)";
+ const lv=me.d.pre?["A2","A2+ to B1","B1"][levelFor(overall(me.d.pre))]:"A2+ to B1";
+ return `You are my English speaking partner. I am a Vietnamese Grade 11 student, level about ${lv}.
+Topic: "${UNITS[u][0]}". Task: ${UNITS[u][1]}
+Ask ONE short question at a time and wait for my answer. After each answer: (1) one thing I did well, (2) at most two corrections with a short explanation in Vietnamese, (3) the next question.
+My weak pronunciation points: ${weak}. Give me words and sentences that practise them.
+Do not ask for my name, address, phone number or any personal data. After 6 questions, give me 3 goals for next time.`;
+}
+V.talk=()=>{
+ $("#view").innerHTML=`<div class="card"><h3>💬 Nói theo chủ điểm</h3><select id="u">${UNITS.map((u,i)=>`<option value="${i}">Unit ${i+1}. ${u[0]}</option>`).join("")}</select>
+ <div id="task"></div>
+ <div class="row"><button class="p" id="m">🎤 Nói (tối đa 60 giây)</button><button id="st">Dừng</button><button id="r">⏺ Ghi âm tự nghe</button><b id="clk"></b></div><div id="au"></div><p id="msg" class="small"></p><div id="res"></div></div>
+ <div class="card"><h3>🤖 Luyện đối thoại với trợ lý AI</h3><p class="small">Dùng khi giáo viên cho phép và trợ lý AI đó phù hợp với độ tuổi của em; làm theo điều khoản sử dụng của dịch vụ. Sao chép câu lệnh, dán vào rồi bật chế độ nói.</p><textarea id="pr" readonly></textarea><button id="cp">📋 Sao chép câu lệnh</button></div>`;
+ const u=()=>+$("#u").value;
+ const show=()=>{const x=UNITS[u()];$("#task").innerHTML=`<p class="say">${x[1]}</p><div class="tip">Gợi ý mẫu câu: ${x[2]}<br>Chuẩn bị 1 phút: ghi 3 ý, không viết cả bài.</div><br>`;$("#pr").value=aiPrompt(u());$("#res").innerHTML="";$("#msg").textContent=""};
+ $("#u").onchange=show;show();
+ $("#r").onclick=()=>recordToggle($("#r"),$("#au"));
+ $("#cp").onclick=()=>{$("#pr").select();navigator.clipboard?navigator.clipboard.writeText($("#pr").value):document.execCommand("copy");$("#cp").textContent="✔ Đã sao chép"};
+ let t0=0,t1=0;
+ $("#st").onclick=()=>{t1=Date.now();clearInterval(timer);try{rec&&rec.stop()}catch(e){}};
+ $("#m").onclick=()=>{t0=Date.now();t1=0;clearInterval(timer);
+  timer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$("#clk").textContent=s+" giây";if(s>=60)$("#st").click()},500);
+  listen(h=>{clearInterval(timer);const w=heardTok(h),sec=Math.max(5,((t1||Date.now())-t0)/1000),o={u:u()+1,w:w.length,d:new Set(w).size,wpm:Math.round(w.length*60/sec),
+    link:["because","so","but","first","second","finally","however","also","then"].filter(x=>w.includes(x)).length};
+   $("#msg").textContent="Máy nghe được: "+h;
+   $("#res").innerHTML=`<p>Số từ: <b>${o.w}</b> · Từ khác nhau: <b>${o.d}</b> · Tốc độ: <b>${o.wpm}</b> từ/phút · Loại từ nối đã dùng: <b>${o.link}</b></p>
+   <p>Tự chấm (1–4): ${["Nội dung","Trôi chảy","Từ vựng – ngữ pháp","Phát âm"].map(n=>`<label>${n} <select class="rb"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>`).join(" ")}</p><button class="p" id="sv">Lưu bài nói</button>`;
+   $("#sv").onclick=()=>{o.rb=[...document.querySelectorAll(".rb")].map(s=>+s.value);me.d.talks.push(o);save();$("#sv").textContent="✔ Đã lưu";$("#sv").disabled=true};
+  },m=>{$("#msg").textContent=m;if(!m.startsWith("🔴"))clearInterval(timer)},true);
+ };
+};
+function pack(){const d=me.d,cur={};for(const k in SKILLS)cur[k]=curSkill(k);
+ return "SU11:"+btoa(JSON.stringify({id:me.id,pre:d.pre,post:d.post,cur,n:d.log.length,t:d.talks.length,w:avg(d.talks.map(x=>x.wpm)),ai:d.ai,self:d.self}))}
+V.prog=()=>{const d=me.d,ks=Object.keys(SKILLS);
+ $("#view").innerHTML=`<div class="card"><h3>📈 Tiến bộ của ${me.id}</h3><div class="scroll"><table><tr><th>Nhóm</th><th>Đầu vào</th><th>Đang luyện</th><th>Đầu ra</th></tr>
+ ${ks.map(k=>`<tr><td style="text-align:left">${SKILLS[k].n}</td><td>${d.pre?.[k]??"–"}</td><td>${curSkill(k)??"–"}</td><td>${d.post?.[k]??"–"}</td></tr>`).join("")}
+ <tr><th>Trung bình</th><th>${overall(d.pre)??"–"}</th><th>–</th><th>${overall(d.post)??"–"}</th></tr></table></div>
+ <p>Buổi luyện: <b>${d.log.length}</b> · Bài nói chủ đề: <b>${d.talks.length}</b> · Câu máy chấm/tự chấm: <b>${d.ai}/${d.self}</b></p>
+ <p>${d.log.slice(-10).map(x=>`<span class="small">${x.t.slice(8)}/${x.t.slice(5,7)}: <b>${x.v}</b></span>`).join(" · ")||"Chưa có buổi luyện."}</p></div>
+ <div class="card"><h3>Gửi giáo viên</h3><textarea id="code" readonly>${pack()}</textarea><button class="p" id="cp">📋 Sao chép mã kết quả</button></div>`;
+ $("#cp").onclick=()=>{$("#code").select();navigator.clipboard?navigator.clipboard.writeText($("#code").value):document.execCommand("copy");$("#cp").textContent="✔ Đã sao chép"};
+};
+function parseCodes(text){const m=new Map(),num=v=>Number.isFinite(v)?v:null,obj=o=>o&&typeof o==="object"?Object.fromEntries(Object.keys(SKILLS).map(k=>[k,num(o[k])])):null;
+ for(const c of text.match(/SU11:[A-Za-z0-9+/=]+/g)||[]){try{const x=JSON.parse(atob(c.slice(5)));
+  if(!/^HS\d{2,3}$/.test(x.id))continue;
+  m.set(x.id,{id:x.id,pre:obj(x.pre),post:obj(x.post),cur:obj(x.cur),n:num(x.n)??0,t:num(x.t)??0,w:num(x.w),ai:num(x.ai)??0,self:num(x.self)??0})}catch(e){}}
+ return [...m.values()].sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}))}
+V.gv=()=>{
+ $("#view").innerHTML=`<div class="card"><h3>👩‍🏫 Tổng hợp cả lớp</h3><p class="small">Dán tất cả mã kết quả học sinh gửi (mỗi mã một dòng). Dữ liệu chỉ nằm trên máy này.</p>
+ <textarea id="in" placeholder="SU11:..."></textarea><div class="row"><button class="p" id="run">Tổng hợp</button><button id="csv" disabled>⬇ Tải bảng CSV</button></div><div id="out"></div></div>`;
+ $("#in").value=store._gv||"";
+ let rows=[];
+ $("#run").onclick=()=>{store._gv=$("#in").value;save();rows=parseCodes($("#in").value);
+  if(!rows.length){$("#out").textContent="Chưa đọc được mã nào.";$("#csv").disabled=true;return}
+  const both=rows.filter(r=>overall(r.pre)!=null&&overall(r.post)!=null),groups={};
+  rows.forEach(r=>{const c=r.cur||r.pre;if(!c)return;const ks=Object.keys(SKILLS).filter(k=>c[k]!=null).sort((a,b)=>c[a]-c[b]);if(ks[0])(groups[ks[0]]=groups[ks[0]]||[]).push(r.id)});
+  $("#out").innerHTML=`<p><b>${rows.length}</b> học sinh · đủ đầu vào và đầu ra: <b>${both.length}</b>${both.length?` · TB đầu vào <b>${avg(both.map(r=>overall(r.pre)))}</b> → đầu ra <b>${avg(both.map(r=>overall(r.post)))}</b> (chỉ tính ${both.length} em đủ hai bài)`:""}</p>
+  <div class="scroll"><table><tr><th>Mã</th><th>Đầu vào</th><th>Đầu ra</th><th>Chênh</th><th>Buổi luyện</th><th>Bài nói</th><th>Từ/phút</th><th>Máy/tự chấm</th></tr>
+  ${rows.map(r=>{const a=overall(r.pre),b=overall(r.post);return `<tr><td>${r.id}</td><td>${a??"–"}</td><td>${b??"–"}</td><td>${a!=null&&b!=null?b-a:"–"}</td><td>${r.n}</td><td>${r.t}</td><td>${r.w??"–"}</td><td>${r.ai}/${r.self}</td></tr>`}).join("")}</table></div>
+  <h4>Chia nhóm hỗ trợ trên lớp (theo nhóm âm yếu nhất)</h4>${Object.entries(groups).map(([k,v])=>`<p><b>${SKILLS[k].n}:</b> ${v.join(", ")}</p>`).join("")}`;
+  $("#csv").disabled=false};
+ $("#csv").onclick=()=>{const ks=Object.keys(SKILLS),head=["Ma","DauVao","DauRa",...ks.map(k=>"Vao_"+k),...ks.map(k=>"Ra_"+k),"BuoiLuyen","BaiNoi","TuPhut","CauMayCham","CauTuCham"];
+  const lines=rows.map(r=>[r.id,overall(r.pre),overall(r.post),...ks.map(k=>r.pre?.[k]),...ks.map(k=>r.post?.[k]),r.n,r.t,r.w,r.ai,r.self].map(v=>v??"").join(","));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+[head.join(","),...lines].join("\r\n")],{type:"text/csv"}));a.download="SpeakUp11_lop.csv";a.click()};
+};
+go("start");
+</script>
+</body>
+</html>
